@@ -95,9 +95,10 @@ class ADSRValues:
     def load(self) -> ADSREnvelope:
         return ADSREnvelope(**vars(self))
  
-# Load ADSR presets
+ # Load Presets
 with open(Path(__file__).parent / "PresetData/ADSRpresets.json") as f:
-    PRESETS = {
-        name: ADSREnvelope(**values)
-        for name, values in json.load(f).items()
-    }
+    PRESETS = json.load(f)
+
+# Generate new ADSR
+def make_envelope(preset_name: str) -> ADSREnvelope:
+    return ADSREnvelope(**PRESETS[preset_name])
