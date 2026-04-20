@@ -1,5 +1,14 @@
 import numpy as np
 from enum import Enum, auto
+import json
+from pathlib import Path
+from dataclasses import dataclass
+
+from config import SAMPLERATE, CHANNELS
+
+'''
+Contains all the ADSR classes, and loads the ADSR presets
+'''
 
 class ADSRStage(Enum):
     ATTACK = auto()
@@ -8,17 +17,16 @@ class ADSRStage(Enum):
     RELEASE = auto()
     DONE = auto()
 
-
 class ADSREnvelope:
-    def __init__(self, attack, decay, sustain_level, release, sample_rate):
+    def __init__(self, attack, decay, sustain_level, release):
         """
         attack, decay, release: duration in seconds
         sustain_level: amplitude level 0.0 to 1.0
         """
-        self.attack_samples = int(attack * sample_rate)
-        self.decay_samples = int(decay * sample_rate)
+        self.attack_samples = int(attack * SAMPLERATE)
+        self.decay_samples = int(decay * SAMPLERATE)
         self.sustain_level = sustain_level
-        self.release_samples = int(release * sample_rate)
+        self.release_samples = int(release * SAMPLERATE)
 
         self.stage = ADSRStage.ATTACK
         self.stage_idx = 0  # samples elapsed within current stage
@@ -75,3 +83,21 @@ class ADSREnvelope:
                     self.stage_idx = 0
 
         return envelope
+    
+
+@dataclass
+class ADSRValues:
+    attack: float
+    decay: float
+    sustain_level: float
+    release: float
+ 
+    def load(self) -> ADSREnvelope:
+        return ADSREnvelope(**vars(self))
+ 
+# Load ADSR presets
+with open(Path(__file__).parent / "PresetData/ADSRpresets.json") as f:
+    PRESETS = {
+        name: ADSREnvelope(**values)
+        for name, values in json.load(f).items()
+    }

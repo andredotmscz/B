@@ -1,50 +1,53 @@
 import sys
 import sounddevice as sd
 import numpy as np
+import dearpygui.dearpygui as dpg
 
-SAMPLERATE = 44100
 start_idx = 0
 
-from ADSR_ai import ADSREnvelope # AI Written
+from ADSR import ADSREnvelope, PRESETS # AI Written
+import config
 
-'''
-adsr = ADSREnvelope(
-    attack=0.3,
-    decay=0.6,
-    sustain_level=1,
-    release=0.6,
-    sample_rate=SAMPLERATE
-)
-'''
-adsr = ADSREnvelope(
-    attack=0.9, # 0.001s to 2s
-    decay=0.9, # 0.005s to 2s
-    sustain_level=0.9, # 0.0s to 1.0s
-    release=0.9, # 0.01s to 5s
-    sample_rate=SAMPLERATE
-)
+# Global Constants
+SAMPLERATE = config.SAMPLERATE
+CHANNELS = config.CHANNELS
+TREMOLO_DUTY_CYCLE = 0.5
 
-def soft_square(t, on_duration, off_duration, ramp_time):
+# Global Variables
+adsr = PRESETS["piano"]
 
-    ramp_time = min(ramp_time, on_duration / 2)
 
-    period = on_duration + off_duration
-    phase = t % period
 
-    ramp_up   = (phase < ramp_time)
-    fully_on  = (phase >= ramp_time) & (phase < on_duration - ramp_time)
-    ramp_down = (phase >= on_duration - ramp_time) & (phase < on_duration)
-    fully_off = (phase >= on_duration)
+class SynthState:
+    tremolo_duration = 0.2
+    tremolo_ramp_fraction = 0.2 # amount of time spent ramping relative to total tremolo cycle
+    tremolo_phase = 0 # phase accumulation in radians
 
-    amp = np.zeros_like(t)
-    amp += (phase / ramp_time)                          * ramp_up
-    amp += 1.0                                          * fully_on
-    amp += (on_duration - phase) / ramp_time            * ramp_down
-    # fully_off contributes 0, no term needed
+    vibrato_freq = 4
+    vibrato_depth = 0 # Hz deviation +- Hz
+
+state = SynthState()
+
+# AUDIO HANDLING
+def soft_square_phase(phase, on_fraction, ramp_fraction, period):
+    """Compute soft square from explicit phase [0, 2pi] instead of time."""
+    t_in_period = (phase % (2 * np.pi)) / (2 * np.pi)  # normalise to [0, 1]
+    on_duration = on_fraction
+    ramp = min(ramp_fraction, on_duration / 2)
+
+    ramp_up   = t_in_period < ramp
+    fully_on  = (t_in_period >= ramp) & (t_in_period < on_duration - ramp)
+    ramp_down = (t_in_period >= on_duration - ramp) & (t_in_period < on_duration)
+
+    amp = np.zeros_like(phase)
+    amp += (t_in_period / ramp)                          * ramp_up
+    amp += 1.0                                           * fully_on
+    amp += (on_duration - t_in_period) / ramp            * ramp_down
 
     return amp
 
-def callback(outdata, frames, time, status):
+# Audio Callback
+def audio_callback(outdata, frames, time, status):
     if status:
         print(status, file=sys.stderr)
     global start_idx
@@ -53,15 +56,14 @@ def callback(outdata, frames, time, status):
 
     freq = 440.0
 
-    tremolo_on_duration = 0.08
-    tremolo_off_duration = 0.1
+    tremolo_rate = 1.0 / state.tremolo_duration
+    phase_increment = 2 * np.pi * tremolo_rate / SAMPLERATE
+    tremolo_phases = state.tremolo_phase + phase_increment * np.arange(frames).reshape(-1, 1)
+    state.tremolo_phase = float(tremolo_phases[-1, 0] + phase_increment) % (2 * np.pi)
 
-    amp_arr = soft_square(t, tremolo_on_duration, tremolo_off_duration, ramp_time=0.005)
-    #amp_arr = np.ones((frames, 1))
-
-    vibrato_freq = 4
-    vibrato_depth = 10 # Hz deviation +- Hz
-    phase = 2 * np.pi * freq * t - (vibrato_depth / vibrato_freq) * np.cos(2 * np.pi * vibrato_freq * t)
+    amp_arr = soft_square_phase(tremolo_phases, on_fraction = TREMOLO_DUTY_CYCLE, ramp_fraction=state.tremolo_ramp_fraction, period=state.tremolo_duration)
+    
+    phase = 2 * np.pi * freq * t - (state.vibrato_depth / state.vibrato_freq) * np.cos(2 * np.pi * state.vibrato_freq * t)
 
     # ADSR
     envelope = adsr.process(frames).reshape(-1, 1)
@@ -69,12 +71,29 @@ def callback(outdata, frames, time, status):
 
     start_idx += frames
 
+
+
+
+
+# GUI HANDLING
+def on_tremolo_duration_change(sender, value):
+    state.tremolo_duration = value
+
 def main():
-    with sd.OutputStream(channels=1, callback=callback, samplerate=SAMPLERATE):
-        print('#' * 80)
-        print('press Return to quit')
-        print('#' * 80)
-        input()
+    dpg.create_context()
+    dpg.create_viewport(title="Microtone Synth", width=config.RESOLUTION[0], height=config.RESOLUTION[1])
+    dpg.setup_dearpygui()
+
+    with sd.OutputStream(samplerate=SAMPLERATE, channels=CHANNELS, dtype="float32", callback=audio_callback):
+        with dpg.window(label="Synth"):
+            dpg.add_slider_float(label="Tremolo Duration", tag="tremolo_duration_slider", default_value=state.tremolo_duration,
+                                 min_value=0.05, max_value=2.0, callback=on_tremolo_duration_change)
+
+        dpg.show_viewport()
+        dpg.toggle_viewport_fullscreen()
+        dpg.start_dearpygui()
+
+    dpg.destroy_context()
 
 if __name__ == "__main__":
     main()

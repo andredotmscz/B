@@ -1,0 +1,14 @@
+{
+    "piano":         { "attack": 0.002, "decay": 0.5,  "sustain_level": 0.4, "release": 0.3  },
+    "organ":         { "attack": 0.005, "decay": 0.0,  "sustain_level": 1.0, "release": 0.01 },
+    "pluck":         { "attack": 0.002, "decay": 0.3,  "sustain_level": 0.0, "release": 0.1  },
+    "pad":           { "attack": 0.8,   "decay": 0.4,  "sustain_level": 0.7, "release": 1.2  },
+    "brass":         { "attack": 0.05,  "decay": 0.2,  "sustain_level": 0.8, "release": 0.15 },
+    "flute":         { "attack": 0.1,   "decay": 0.1,  "sustain_level": 0.9, "release": 0.2  },
+    "kick":          { "attack": 0.002, "decay": 0.3,  "sustain_level": 0.0, "release": 0.05 },
+    "snare":         { "attack": 0.002, "decay": 0.15, "sustain_level": 0.0, "release": 0.08 },
+    "bell":          { "attack": 0.002, "decay": 1.5,  "sustain_level": 0.2, "release": 2.0  },
+    "choir":         { "attack": 0.4,   "decay": 0.3,  "sustain_level": 0.8, "release": 0.6  },
+    "synth_lead":    { "attack": 0.01,  "decay": 0.2,  "sustain_level": 0.7, "release": 0.1  },
+    "ambient_sweep": { "attack": 1.5,   "decay": 0.5,  "sustain_level": 0.6, "release": 2.0  }
+}
