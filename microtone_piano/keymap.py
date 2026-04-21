@@ -1,12 +1,14 @@
 # maps keys to pitches, currently with a set keymapping only
 import dearpygui.dearpygui as dpg
 
-REFERENCE_FREQ = 261.63  # C4
+REFERENCE_FREQ = 263.09212028971103
 STEPS_PER_OCTAVE = 31
 
 def steps_to_freq(steps: int, reference: float = REFERENCE_FREQ) -> float:
     """Convert a number of 31 EDO steps from the reference frequency to Hz."""
-    return reference * (2 ** (steps / STEPS_PER_OCTAVE))
+    result = reference * (2.0 ** (steps / STEPS_PER_OCTAVE))
+    print(steps, result)
+    return result
 
 KEY_STEP_MAP = {
     # row 1
@@ -45,6 +47,7 @@ KEY_STEP_MAP = {
     dpg.mvKey_N:             28,
     dpg.mvKey_M:             29,
     dpg.mvKey_Comma:         30,
+    dpg.mvKey_Period:         31,
 }
 
 # precompute freq for each key
