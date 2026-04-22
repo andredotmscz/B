@@ -5,6 +5,7 @@ from keymap import key_to_freq
 from config import RESOLUTION
 
 active_keys = set()
+current_octave = 4
 
 def on_tremolo_duration_change(sender, value):
     state.tremolo_duration = value
@@ -26,21 +27,37 @@ def on_key_down(sender, key):
 
     # Keys to handle:
     # Exit key
+    # Octave keys
+    # Note keys
+
+    # Exit key
     if key == dpg.mvKey_Escape:
         dpg.stop_dearpygui()
-    
+
+    # Octave keys
+    global current_octave
+    octave_keys = [dpg.mvKey_1, dpg.mvKey_2, dpg.mvKey_3, dpg.mvKey_4, dpg.mvKey_5, dpg.mvKey_6]
+    starting_octave = 1
+    if key in octave_keys:
+        for index, octave_key in enumerate(octave_keys):
+            if key == octave_key:
+                current_octave = starting_octave + index
 
     if key not in active_keys:  # only triggers logic on first frame the key is seen
         active_keys.add(key)
-        freq = key_to_freq(key)
-        if freq is not None:
-            state.voice_queue.put(Voice(freq, state.current_adsr))
+        res = key_to_freq(key) 
+        if res is not None:
+            freq = res * (2.0**current_octave)
+            state.voice_queue.put(Voice(freq, state.current_adsr, key))
 
 def on_key_release(sender, key):
+    # Exit key release should not do anything
+    # Octave key release should not do anything
+    # Note keys should release the sound
     freq = key_to_freq(key)
     active_keys.discard(key)
     if freq is not None:
-        state.voice_release_set.add(freq)
+        state.voice_release_set.add(key)
 
 def setup_gui():
     dpg.create_context()

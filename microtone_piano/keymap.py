@@ -1,7 +1,7 @@
 # maps keys to pitches, currently with a set keymapping only
 import dearpygui.dearpygui as dpg
 
-REFERENCE_FREQ = 263.09212028971103
+REFERENCE_FREQ = 263.09212028971103 / (2.0**4)
 STEPS_PER_OCTAVE = 31
 
 def steps_to_freq(steps: int, reference: float = REFERENCE_FREQ) -> float:

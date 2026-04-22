@@ -31,8 +31,8 @@ class SynthState:
     current_timbre: str = "sine"
 
 class Voice:
-    def __init__(self, freq, preset_name):
-        self.base_freq = freq  #used for matching on release
+    def __init__(self, freq, preset_name, release_key):
+        self.release_key = release_key
         detune_cents = np.random.uniform(-RANDOM_DETUNE_INTENSITY, RANDOM_DETUNE_INTENSITY)
         self.freq = freq * (2 ** (detune_cents / 1200))  #used for synthesis
         self.carrier_phase = 0.0
