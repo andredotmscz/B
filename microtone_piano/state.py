@@ -29,6 +29,7 @@ class SynthState:
 
     current_adsr: str = "original"
     current_timbre: str = "sine"
+    current_keymap: str = "default" # MUST CALL keymap.refresh_key_freq_map() on change
 
 class Voice:
     def __init__(self, freq, preset_name, release_key):
