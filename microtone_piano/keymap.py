@@ -7,7 +7,6 @@ STEPS_PER_OCTAVE = 31
 def steps_to_freq(steps: int, reference: float = REFERENCE_FREQ) -> float:
     """Convert a number of 31 EDO steps from the reference frequency to Hz."""
     result = reference * (2.0 ** (steps / STEPS_PER_OCTAVE))
-    print(steps, result)
     return result
 
 KEY_STEP_MAP = {

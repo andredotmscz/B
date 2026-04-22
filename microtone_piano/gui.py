@@ -1,0 +1,78 @@
+# Handles the creation and usage of GUI
+import dearpygui.dearpygui as dpg
+from state import state, Voice
+from keymap import key_to_freq
+from config import RESOLUTION
+
+active_keys = set()
+
+def on_tremolo_duration_change(sender, value):
+    state.tremolo_duration = value
+
+def on_tremolo_toggle(sender, value):
+    state.tremolo_on = value
+
+def on_vibrato_frequency_change(sender, value):
+    state.vibrato_freq = value
+
+def on_vibrato_depth_change(sender, value):
+    state.vibrato_depth = value
+
+def on_vibrato_toggle(sender, value):
+    state.vibrato_on = value
+
+# Keypress Handlers
+def on_key_down(sender, key):
+    if key not in active_keys:  # only triggers logic on first frame the key is seen
+        active_keys.add(key)
+        freq = key_to_freq(key)
+        if freq is not None:
+            state.voice_queue.put(Voice(freq, state.current_adsr))
+
+def on_key_release(sender, key):
+    freq = key_to_freq(key)
+    active_keys.discard(key)
+    if freq is not None:
+        state.voice_release_set.add(freq)
+
+def setup_gui():
+    dpg.create_context()
+    dpg.create_viewport(title="Microtone Synth", width=RESOLUTION[0], height=RESOLUTION[1])
+    dpg.setup_dearpygui()
+
+    with dpg.handler_registry():
+        dpg.add_key_press_handler(callback=on_key_down)
+        dpg.add_key_release_handler(callback=on_key_release)
+
+def start_gui():
+    with dpg.window(label="Synth", width=1920, height=500):
+        with dpg.group(horizontal=True):
+            # Tremolo
+            with dpg.child_window(label="Tremolo", width=500, height=300):
+                # Tremolo Duration
+                dpg.add_slider_float(label="Tremolo Duration", tag="tremolo_duration_slider", default_value=state.tremolo_duration,
+                                    min_value=0.05, max_value=2.0, callback=on_tremolo_duration_change, width=300)
+                
+                # Tremolo Toggle
+                dpg.add_checkbox(label="Tremolo Toggle", default_value=state.tremolo_on, callback=on_tremolo_toggle)
+
+            # Vibrato
+            with dpg.child_window(label="Vibrato", width=500, height=300):
+                # Vibrato Frequency
+                dpg.add_slider_float(label="Vibrato Frequency", tag="vibrato_frequency_slider", default_value=state.vibrato_freq,
+                                    min_value=0.2, max_value=20.0, callback=on_vibrato_frequency_change, width=300)
+                
+                # Vibrato Depth
+                dpg.add_slider_float(label="Vibrato Depth", tag="vibrato_depth_slider", default_value=state.vibrato_depth,
+                                    min_value=0, max_value=50.0, callback=on_vibrato_depth_change, width=300)
+
+                # Vibrato Toggle
+                dpg.add_checkbox(label="Vibrato Toggle", default_value=state.vibrato_on, callback=on_vibrato_toggle)
+        
+
+        dpg.show_viewport()
+        dpg.toggle_viewport_fullscreen()
+        dpg.start_dearpygui()
+
+def exit_gui():
+    dpg.destroy_context()

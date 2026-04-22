@@ -1,4 +1,5 @@
 {
+    "original":      { "attack": 0.020, "decay": 0.15, "sustain_level": 0.7, "release": 0.25 },
     "piano":         { "attack": 0.002, "decay": 0.5,  "sustain_level": 0.4, "release": 0.3  },
     "organ":         { "attack": 0.005, "decay": 0.0,  "sustain_level": 1.0, "release": 0.01 },
     "pluck":         { "attack": 0.002, "decay": 0.3,  "sustain_level": 0.0, "release": 0.1  },
