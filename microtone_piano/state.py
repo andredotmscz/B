@@ -4,7 +4,7 @@ import queue
 from dataclasses import dataclass, field
 import numpy as np
 from ADSR import make_envelope # AI Written
-from config import SAMPLERATE, RANDOM_DETUNE_INTENSITY
+from config import SAMPLERATE
 from timbre import TIMBRES
 from enum import Enum
 
@@ -40,8 +40,7 @@ class Sushold(Enum):
 class Voice:
     def __init__(self, freq, preset_name, release_key, sushold):
         self.release_key = release_key
-        detune_cents = np.random.uniform(-RANDOM_DETUNE_INTENSITY, RANDOM_DETUNE_INTENSITY)
-        self.freq = freq * (2 ** (detune_cents / 1200))  #used for synthesis
+        self.freq = freq
         self.carrier_phase = 0.0
         self.adsr = make_envelope(preset_name)
         self.sushold = sushold
@@ -50,16 +49,29 @@ class Voice:
         return self.adsr.is_done()
 
     def process(self, frames, vibrato_phases):
-        carrier_increment = 2 * np.pi * self.freq / SAMPLERATE
-        carrier_phases = self.carrier_phase + carrier_increment * np.arange(frames).reshape(-1, 1)
-        self.carrier_phase = float(carrier_phases[-1, 0] + carrier_increment) % (2 * np.pi)
-
         envelope = self.adsr.process(frames).reshape(-1, 1)
-        phase = carrier_phases
-        if state.vibrato_on:
-            phase -= (state.vibrato_depth / state.vibrato_freq) * np.cos(vibrato_phases)
 
-        return envelope * TIMBRES[state.current_timbre].normalised_synthesise(phase)
+        if state.vibrato_on:
+            vibrato = np.sin(vibrato_phases).reshape(-1, 1)
+            freq = self.freq * (1.0 + state.vibrato_depth * vibrato)
+        else:
+            freq = np.full((frames, 1), self.freq)
+
+        carrier_increment = 2 * np.pi * freq / SAMPLERATE
+
+        base = self.carrier_phase
+        increments = carrier_increment * np.arange(frames).reshape(-1, 1)
+        carrier_phases = base + increments
+
+        # always safe scalar extraction
+        self.carrier_phase = float(
+            (carrier_phases[-1, 0] + carrier_increment[-1, 0]) % (2 * np.pi)
+        )
+
+        phase = carrier_phases
+        signal = TIMBRES[state.current_timbre].normalised_synthesise(phase)
+
+        return envelope * signal
 
 class Compressor:
     def __init__(self, threshold=0.3, ratio=4.0, attack=0.01, release=0.1, sample_rate=SAMPLERATE):
@@ -92,4 +104,4 @@ class Compressor:
 
 # State
 state = SynthState()
-compressor = Compressor(attack=0.02, release=0.2, threshold=0.5, ratio=3.0)
+compressor = Compressor(attack=0.01, release=0.12, threshold=0.55, ratio=3.0)

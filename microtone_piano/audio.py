@@ -68,7 +68,10 @@ def audio_callback(outdata, frames, time, status):
         output += voice.process(frames, vibrato_phases)
     state.voices = [v for v in state.voices if not v.is_done()]
 
-    output = compressor.process(output)  # even out dynamics
+    if n_voices > 0:
+        output *= 1.0 / np.sqrt(n_voices)
+
     output = np.tanh(output)
+    output = compressor.process(output)  # even out dynamics
 
     outdata[:] = amp_arr * output
