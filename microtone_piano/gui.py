@@ -1,11 +1,12 @@
 # Handles the creation and usage of GUI
 import dearpygui.dearpygui as dpg
-from state import state, Voice
+from state import state, Voice, Sushold
 from keymap import key_to_freq
 from config import RESOLUTION
 
 active_keys = set()
 current_octave = 4
+current_sushold = Sushold.NONE
 
 # Helper functions
 def set_current_octave(new_octave):
@@ -37,6 +38,7 @@ def on_key_down(sender, key):
     # Keys to handle:
     # Exit key
     # Octave keys
+    # Sustain key
     # Note keys
 
     # Exit key
@@ -51,12 +53,47 @@ def on_key_down(sender, key):
             if key == octave_key:
                 set_current_octave(starting_octave + index)
 
+
+    # Sustain key
+    global current_sushold
+    if key == dpg.mvKey_LShift:
+        if key not in active_keys:
+            if current_sushold == Sushold.SUSTAIN:
+                current_sushold = Sushold.NONE
+                state.voice_release_set.add(key) # Release the sustained keys
+            else:
+                current_sushold = Sushold.SUSTAIN
+                # Set all already pressed keys to new sushold and release key
+                for voice in state.voices:
+                    voice.sushold = Sushold.SUSTAIN
+                    voice.release_key = dpg.mvKey_LShift
+
+    # Hold key
+    if key == dpg.mvKey_LControl:
+        if key not in active_keys:
+            if current_sushold == Sushold.HOLD:
+                current_sushold = Sushold.NONE
+                state.voice_release_set.add(key) # Release the held keys
+            else:
+                current_sushold = Sushold.HOLD
+                # Set all already pressed keys to new sushold and release key
+                for voice in state.voices:
+                    voice.sushold = Sushold.HOLD
+                    voice.release_key = dpg.mvKey_LControl
+
     if key not in active_keys:  # only triggers logic on first frame the key is seen
         active_keys.add(key)
+
         res = key_to_freq(key) 
         if res is not None:
             freq = res * (2.0**current_octave)
-            state.voice_queue.put(Voice(freq, state.current_adsr, key))
+            sushold = Sushold.NONE
+            release_key = key
+            if (current_sushold == Sushold.SUSTAIN):
+                sushold = Sushold.SUSTAIN
+                release_key = dpg.mvKey_LShift
+
+            state.voice_queue.put(Voice(freq, state.current_adsr, release_key, sushold))
 
 def on_key_release(sender, key):
     # Exit key release should not do anything
@@ -64,6 +101,8 @@ def on_key_release(sender, key):
     # Note keys should release the sound
     freq = key_to_freq(key)
     active_keys.discard(key)
+
+
     if freq is not None:
         state.voice_release_set.add(key)
 

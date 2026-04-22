@@ -1,4 +1,4 @@
-from state import state, compressor
+from state import state, compressor, Sushold
 import numpy as np
 from config import SAMPLERATE
 import sys

@@ -6,6 +6,7 @@ import numpy as np
 from ADSR import make_envelope # AI Written
 from config import SAMPLERATE, RANDOM_DETUNE_INTENSITY
 from timbre import TIMBRES
+from enum import Enum
 
 @dataclass
 class SynthState:
@@ -31,13 +32,19 @@ class SynthState:
     current_timbre: str = "sine"
     current_keymap: str = "default" # MUST CALL keymap.refresh_key_freq_map() on change
 
+class Sushold(Enum):
+    NONE = 0
+    SUSTAIN = 1
+    HOLD = 2
+
 class Voice:
-    def __init__(self, freq, preset_name, release_key):
+    def __init__(self, freq, preset_name, release_key, sushold):
         self.release_key = release_key
         detune_cents = np.random.uniform(-RANDOM_DETUNE_INTENSITY, RANDOM_DETUNE_INTENSITY)
         self.freq = freq * (2 ** (detune_cents / 1200))  #used for synthesis
         self.carrier_phase = 0.0
         self.adsr = make_envelope(preset_name)
+        self.sushold = sushold
 
     def is_done(self):
         return self.adsr.is_done()
