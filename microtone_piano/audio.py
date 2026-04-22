@@ -31,16 +31,17 @@ def audio_callback(outdata, frames, time, status):
     # add new voices if they are meant to be added (not in release)
     while not state.voice_queue.empty():
         voice = state.voice_queue.get_nowait()
-        if voice.freq in state.voice_release_set:
+        if voice.base_freq in state.voice_release_set:
             voice.adsr.note_off()  # release immediately
-            state.voice_release_set.discard(voice.freq)
+            state.voice_release_set.discard(voice.base_freq)
         state.voices.append(voice)
 
     # release existing voices
     for voice in state.voices:
-        if voice.freq in state.voice_release_set and not voice.adsr.is_done():
+        if voice.base_freq in state.voice_release_set and not voice.adsr.is_done():
             voice.adsr.note_off()
     state.voice_release_set.clear()
+
 
     # tremolo
     tremolo_rate = 1.0 / state.tremolo_duration

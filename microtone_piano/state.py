@@ -4,7 +4,7 @@ import queue
 from dataclasses import dataclass, field
 import numpy as np
 from ADSR import make_envelope # AI Written
-from config import SAMPLERATE
+from config import SAMPLERATE, RANDOM_DETUNE_INTENSITY
 from timbre import TIMBRES
 
 @dataclass
@@ -31,10 +31,12 @@ class SynthState:
     current_timbre: str = "sine"
 
 class Voice:
-    def __init__(self, freq, ADSR_preset_name):
-        self.freq = freq
+    def __init__(self, freq, preset_name):
+        self.base_freq = freq  #used for matching on release
+        detune_cents = np.random.uniform(-RANDOM_DETUNE_INTENSITY, RANDOM_DETUNE_INTENSITY)
+        self.freq = freq * (2 ** (detune_cents / 1200))  #used for synthesis
         self.carrier_phase = 0.0
-        self.adsr = make_envelope(ADSR_preset_name)
+        self.adsr = make_envelope(preset_name)
 
     def is_done(self):
         return self.adsr.is_done()
