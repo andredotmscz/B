@@ -70,19 +70,25 @@ class Compressor:
         self.envelope = 0.0
 
     def process(self, output):
-        peak = float(np.max(np.abs(output)))
-        if peak > self.envelope:
-            self.envelope = self.attack_coef * self.envelope + (1 - self.attack_coef) * peak
-        else:
-            self.envelope = self.release_coef * self.envelope + (1 - self.release_coef) * peak
+        for i in range(len(output)):
+            x = abs(output[i])
 
-        if self.envelope > self.threshold:
-            gain = self.threshold + (self.envelope - self.threshold) / self.ratio
-            gain /= self.envelope
-        else:
-            gain = 1.0
+            # envelope follower
+            if x > self.envelope:
+                self.envelope = self.attack_coef * self.envelope + (1 - self.attack_coef) * x
+            else:
+                self.envelope = self.release_coef * self.envelope + (1 - self.release_coef) * x
 
-        return output * gain
+            # gain computation
+            if self.envelope > self.threshold:
+                gain = self.threshold + (self.envelope - self.threshold) / self.ratio
+                gain /= self.envelope
+            else:
+                gain = 1.0
+
+            output[i] *= gain
+
+        return output
 
 # State
 state = SynthState()
