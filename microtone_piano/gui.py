@@ -23,7 +23,13 @@ def on_vibrato_toggle(sender, value):
 
 # Keypress Handlers
 def on_key_down(sender, key):
-    print("pressed down", key)
+
+    # Keys to handle:
+    # Exit key
+    if key == dpg.mvKey_Escape:
+        dpg.stop_dearpygui()
+    
+
     if key not in active_keys:  # only triggers logic on first frame the key is seen
         active_keys.add(key)
         freq = key_to_freq(key)
@@ -33,7 +39,6 @@ def on_key_down(sender, key):
 def on_key_release(sender, key):
     freq = key_to_freq(key)
     active_keys.discard(key)
-    print("released", key)
     if freq is not None:
         state.voice_release_set.add(freq)
 
@@ -73,8 +78,7 @@ def start_gui():
         
 
         dpg.show_viewport()
-        dpg.toggle_viewport_fullscreen()
+        dpg.maximize_viewport()
         dpg.start_dearpygui()
 
-def exit_gui():
     dpg.destroy_context()
