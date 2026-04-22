@@ -7,6 +7,12 @@ from config import RESOLUTION
 active_keys = set()
 current_octave = 4
 
+# Helper functions
+def set_current_octave(new_octave):
+    global current_octave
+    current_octave = new_octave
+    dpg.set_value("octave_slider", current_octave)
+
 def on_tremolo_duration_change(sender, value):
     state.tremolo_duration = value
 
@@ -22,6 +28,9 @@ def on_vibrato_depth_change(sender, value):
 def on_vibrato_toggle(sender, value):
     state.vibrato_on = value
 
+def on_octave_change(sender, value):
+    set_current_octave(value)
+
 # Keypress Handlers
 def on_key_down(sender, key):
 
@@ -35,13 +44,12 @@ def on_key_down(sender, key):
         dpg.stop_dearpygui()
 
     # Octave keys
-    global current_octave
     octave_keys = [dpg.mvKey_1, dpg.mvKey_2, dpg.mvKey_3, dpg.mvKey_4, dpg.mvKey_5, dpg.mvKey_6]
     starting_octave = 1
     if key in octave_keys:
         for index, octave_key in enumerate(octave_keys):
             if key == octave_key:
-                current_octave = starting_octave + index
+                set_current_octave(starting_octave + index)
 
     if key not in active_keys:  # only triggers logic on first frame the key is seen
         active_keys.add(key)
@@ -71,6 +79,11 @@ def setup_gui():
 def start_gui():
     with dpg.window(label="Synth", width=1920, height=500):
         with dpg.group(horizontal=True):
+            # Current Octave
+            with dpg.child_window(label="Octave", width=500, height=300):
+                dpg.add_slider_int(label="Octave Slider", tag="octave_slider", min_value=1, max_value=6, default_value=current_octave,
+                                   callback=on_octave_change, width=300)
+
             # Tremolo
             with dpg.child_window(label="Tremolo", width=500, height=300):
                 # Tremolo Duration
